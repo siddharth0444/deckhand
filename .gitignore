@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.DS_Store
+
+# Secrets and local settings
+.env
+.env.*
+*.key
+
+# Expo
+.expo/
+apps/mobile/ios/
+apps/mobile/android/

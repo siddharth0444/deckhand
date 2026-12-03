@@ -1,0 +1,21 @@
+{
+  "name": "deckhand",
+  "private": true,
+  "description": "Chat from your iPhone, and your Mac does the work.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "try": "node packages/agent/src/cli.ts"
+  },
+  "engines": {
+    "node": ">=23.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
