@@ -123,3 +123,23 @@ test("changing the pairing code disconnects paired phones", async () => {
   assert.equal(await phone.closed, 4001);
   await hub.stop();
 });
+
+test("other screens see messages and approval answers", async () => {
+  const { hub, port } = await startHub();
+  const sender = await connectPhone(port);
+  const watcher = await connectPhone(port);
+  await watcher.waitFor((f) => f.type === "welcome");
+  sender.send({ type: "user_message", text: "run echo hi" });
+  const copy = await watcher.waitFor((f) => f.type === "user_message");
+  assert.ok(copy.type === "user_message" && copy.text === "run echo hi");
+  const request = await sender.waitFor(isEvent("approval_request"));
+  assert.ok(request.type === "agent_event" && request.event.type === "approval_request");
+  hub.answerApproval(request.event.callId, true);
+  const resolved = await watcher.waitFor((f) => f.type === "approval_resolved");
+  assert.ok(resolved.type === "approval_resolved" && resolved.approved && resolved.by === "Mac");
+  await sender.waitFor(isEvent("turn_finished"));
+  assert.ok(!sender.frames.some((f) => f.type === "user_message"), "sender doesn't get its own message back");
+  sender.socket.close();
+  watcher.socket.close();
+  await hub.stop();
+});

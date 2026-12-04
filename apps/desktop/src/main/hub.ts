@@ -196,11 +196,18 @@ export class Hub extends EventEmitter {
   private publish(item: FeedItem): void {
     this.emit("feed", item);
     if (item.kind === "agent") this.broadcast({ type: "agent_event", event: item.event });
+    if (item.kind === "approval_answered") {
+      this.broadcast({ type: "approval_resolved", callId: item.callId, approved: item.approved, by: item.by });
+    }
   }
 
-  private handleUserMessage(text: string, from: string): boolean {
+  private handleUserMessage(text: string, from: string, origin?: WebSocket): boolean {
     if (this.agent.busy) return false;
-    this.publish({ kind: "user", text, from });
+    this.emit("feed", { kind: "user", text, from } satisfies FeedItem);
+    // The phone that sent it already shows it, so only the others get a copy.
+    for (const phone of this.phones) {
+      if (phone.socket !== origin) this.send(phone.socket, { type: "user_message", text, from });
+    }
     void this.agent.send(text);
     return true;
   }
@@ -250,7 +257,7 @@ export class Hub extends EventEmitter {
 
       switch (frame.type) {
         case "user_message":
-          if (!this.handleUserMessage(frame.text, phone.deviceName)) this.send(socket, { type: "busy" });
+          if (!this.handleUserMessage(frame.text, phone.deviceName, socket)) this.send(socket, { type: "busy" });
           break;
         case "approval_response":
           this.answerApproval(frame.callId, frame.approved, phone.deviceName);

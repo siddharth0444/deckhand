@@ -88,6 +88,10 @@ export type ServerFrame =
       mode: AgentMode;
     }
   | { type: "agent_event"; event: AgentEvent }
+  /** Someone answered an approval, on this phone, another phone or the Mac. */
+  | { type: "approval_resolved"; callId: string; approved: boolean; by: string }
+  /** A message sent from the Mac or another phone, so every screen shows the same chat. */
+  | { type: "user_message"; text: string; from: string }
   /** The Mac is busy with an earlier message. */
   | { type: "busy" }
   | { type: "error"; message: string }
@@ -104,19 +108,31 @@ export interface PairingInfo {
   token: string;
 }
 
+// URLSearchParams is only partly implemented in React Native, so the query
+// string is built and parsed by hand.
+
 export function encodePairingUrl(info: PairingInfo): string {
-  const params = new URLSearchParams({
-    host: info.host,
-    port: String(info.port),
-    token: info.token,
-  });
-  return `deckhand://pair?${params.toString()}`;
+  const query = [
+    `host=${encodeURIComponent(info.host)}`,
+    `port=${info.port}`,
+    `token=${encodeURIComponent(info.token)}`,
+  ].join("&");
+  return `deckhand://pair?${query}`;
 }
 
 export function decodePairingUrl(url: string): PairingInfo | null {
   const prefix = "deckhand://pair?";
   if (!url.startsWith(prefix)) return null;
-  const params = new URLSearchParams(url.slice(prefix.length));
+  const params = new Map<string, string>();
+  for (const part of url.slice(prefix.length).split("&")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    try {
+      params.set(part.slice(0, eq), decodeURIComponent(part.slice(eq + 1).replace(/\+/g, " ")));
+    } catch {
+      return null;
+    }
+  }
   const host = params.get("host");
   const port = Number(params.get("port"));
   const token = params.get("token");
