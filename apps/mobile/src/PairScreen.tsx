@@ -2,8 +2,17 @@ import { useRef, useState } from "react";
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { decodePairingUrl, type PairingInfo } from "@deckhand/protocol";
+import { Logo } from "./components";
 import { useTheme } from "./theme";
+
+const STEPS = [
+  { icon: "laptop-outline", title: "Open Deckhand on your Mac", text: "It shows a pairing code." },
+  { icon: "wifi-outline", title: "Join the same Wi-Fi", text: "Your iPhone talks to your Mac directly." },
+  { icon: "qr-code-outline", title: "Scan the code", text: "You only need to do this once." },
+] as const;
 
 export function PairScreen({ onPaired }: { onPaired: (info: PairingInfo) => void }) {
   const theme = useTheme();
@@ -28,62 +37,73 @@ export function PairScreen({ onPaired }: { onPaired: (info: PairingInfo) => void
     if (handled.current) return;
     const info = decodePairingUrl(result.data);
     if (!info) {
-      setHint("That isn't a Deckhand code. Scan the QR code shown in Deckhand on your Mac.");
+      setHint("That isn't a Deckhand code. Scan the QR code in Deckhand on your Mac.");
       return;
     }
     handled.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setScanning(false);
     onPaired(info);
   }
 
-  const steps = [
-    "Open Deckhand on your Mac.",
-    "Make sure your iPhone and Mac are on the same Wi-Fi.",
-    "Tap the button below and scan the QR code on your Mac.",
-  ];
-
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.bg }]}>
       <View style={styles.hero}>
-        <Text style={styles.logo}>⚓️</Text>
-        <Text style={[styles.title, { color: theme.ink }]}>Deckhand</Text>
-        <Text style={[styles.subtitle, { color: theme.muted }]}>Chat from your iPhone. Your Mac does the work.</Text>
+        <Logo size={76} />
+        <Text style={[styles.title, { color: theme.text }]}>Deckhand</Text>
+        <Text style={[styles.subtitle, { color: theme.muted }]}>Chat from your iPhone.{"\n"}Your Mac does the work.</Text>
       </View>
 
-      <View style={[styles.card, { backgroundColor: theme.panel, borderColor: theme.line }]}>
-        {steps.map((step, i) => (
-          <View key={step} style={styles.step}>
-            <Text style={[styles.stepNumber, { backgroundColor: theme.accentSoft, color: theme.accent }]}>{i + 1}</Text>
-            <Text style={[styles.stepText, { color: theme.ink }]}>{step}</Text>
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        {STEPS.map((step, i) => (
+          <View key={step.title} style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
+            <View style={[styles.stepIcon, { backgroundColor: theme.accentSoft }]}>
+              <Ionicons name={step.icon} size={19} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.stepTitle, { color: theme.text }]}>{step.title}</Text>
+              <Text style={{ color: theme.muted, fontSize: 13.5 }}>{step.text}</Text>
+            </View>
           </View>
         ))}
       </View>
 
-      {hint && <Text style={[styles.hint, { color: theme.warn }]}>{hint}</Text>}
-      {permission && !permission.granted && !permission.canAskAgain && (
-        <Pressable onPress={() => Linking.openSettings()}>
-          <Text style={[styles.link, { color: theme.accent }]}>Open Settings</Text>
+      <View style={styles.footer}>
+        {hint && <Text style={[styles.hint, { color: theme.warning }]}>{hint}</Text>}
+        {permission && !permission.granted && !permission.canAskAgain && (
+          <Pressable onPress={() => Linking.openSettings()}>
+            <Text style={[styles.link, { color: theme.accent }]}>Open Settings</Text>
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={startScanning}
+          style={({ pressed }) => [styles.button, { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Ionicons name="qr-code-outline" size={20} color={theme.accentInk} />
+          <Text style={[styles.buttonText, { color: theme.accentInk }]}>Scan pairing code</Text>
         </Pressable>
-      )}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={startScanning}
-        style={({ pressed }) => [styles.button, { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 }]}
-      >
-        <Text style={[styles.buttonText, { color: theme.accentInk }]}>Scan pairing code</Text>
-      </Pressable>
+        <View style={styles.privacy}>
+          <Ionicons name="lock-closed-outline" size={13} color={theme.muted} />
+          <Text style={{ color: theme.muted, fontSize: 12.5 }}>Private: your Mac and iPhone talk directly, on your Wi-Fi.</Text>
+        </View>
+      </View>
 
       <Modal visible={scanning} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setScanning(false)}>
         <View style={styles.cameraScreen}>
           <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={onScanned} />
           <SafeAreaView style={styles.cameraOverlay}>
-            <Text style={styles.cameraTitle}>Point at the QR code on your Mac</Text>
+            <View style={{ alignItems: "center", gap: 4 }}>
+              <Text style={styles.cameraTitle}>Scan the pairing code</Text>
+              <Text style={styles.cameraSubtitle}>It's in the Deckhand window on your Mac</Text>
+            </View>
             <View style={styles.frame} />
-            {hint && <Text style={styles.cameraHint}>{hint}</Text>}
-            <Pressable accessibilityRole="button" onPress={() => setScanning(false)} style={styles.cancel}>
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
+            <View style={{ alignItems: "center", gap: 16 }}>
+              {hint && <Text style={styles.cameraHint}>{hint}</Text>}
+              <Pressable accessibilityRole="button" onPress={() => setScanning(false)} style={styles.cancel}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            </View>
           </SafeAreaView>
         </View>
       </Modal>
@@ -92,24 +112,26 @@ export function PairScreen({ onPaired }: { onPaired: (info: PairingInfo) => void
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 24, justifyContent: "center" },
-  hero: { alignItems: "center", marginBottom: 32 },
-  logo: { fontSize: 52, marginBottom: 8 },
-  title: { fontSize: 34, fontWeight: "800", letterSpacing: -0.5 },
-  subtitle: { fontSize: 16, marginTop: 6, textAlign: "center" },
-  card: { borderWidth: 1, borderRadius: 16, padding: 18, gap: 14 },
-  step: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stepNumber: { width: 28, height: 28, borderRadius: 14, textAlign: "center", lineHeight: 28, fontWeight: "700", overflow: "hidden" },
-  stepText: { flex: 1, fontSize: 15, lineHeight: 21 },
-  hint: { marginTop: 16, fontSize: 14, textAlign: "center" },
-  link: { marginTop: 8, fontSize: 15, fontWeight: "600", textAlign: "center" },
-  button: { marginTop: 24, borderRadius: 14, paddingVertical: 16, alignItems: "center" },
+  screen: { flex: 1, paddingHorizontal: 22 },
+  hero: { alignItems: "center", marginTop: 48, marginBottom: 28 },
+  title: { fontSize: 34, fontWeight: "800", letterSpacing: -0.8, marginTop: 16 },
+  subtitle: { fontSize: 17, lineHeight: 24, marginTop: 6, textAlign: "center" },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, overflow: "hidden" },
+  step: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  stepIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  stepTitle: { fontSize: 16, fontWeight: "600", marginBottom: 1 },
+  footer: { marginTop: "auto", paddingBottom: 12, gap: 12 },
+  hint: { fontSize: 14, textAlign: "center" },
+  link: { fontSize: 15, fontWeight: "600", textAlign: "center" },
+  button: { flexDirection: "row", gap: 8, borderRadius: 16, paddingVertical: 17, alignItems: "center", justifyContent: "center" },
   buttonText: { fontSize: 17, fontWeight: "700" },
+  privacy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   cameraScreen: { flex: 1, backgroundColor: "#000" },
-  cameraOverlay: { flex: 1, alignItems: "center", justifyContent: "space-between", paddingVertical: 24 },
-  cameraTitle: { color: "#fff", fontSize: 17, fontWeight: "600", marginTop: 16 },
-  frame: { width: 250, height: 250, borderWidth: 3, borderColor: "rgba(255,255,255,0.9)", borderRadius: 24 },
+  cameraOverlay: { flex: 1, alignItems: "center", justifyContent: "space-between", paddingVertical: 28 },
+  cameraTitle: { color: "#fff", fontSize: 19, fontWeight: "700", marginTop: 12 },
+  cameraSubtitle: { color: "rgba(255,255,255,0.75)", fontSize: 14 },
+  frame: { width: 250, height: 250, borderWidth: 3, borderColor: "rgba(255,255,255,0.95)", borderRadius: 28 },
   cameraHint: { color: "#ffd27a", fontSize: 14, textAlign: "center", paddingHorizontal: 32 },
-  cancel: { backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 24, paddingHorizontal: 28, paddingVertical: 12, marginBottom: 12 },
+  cancel: { backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 24, paddingHorizontal: 30, paddingVertical: 12, marginBottom: 8 },
   cancelText: { color: "#fff", fontSize: 16, fontWeight: "600" },
 });

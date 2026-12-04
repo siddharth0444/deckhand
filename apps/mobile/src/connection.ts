@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { AppState } from "react-native";
 import * as Device from "expo-device";
+import * as Haptics from "expo-haptics";
 import { PROTOCOL_VERSION, type ClientFrame, type PairingInfo, type ServerFrame } from "@deckhand/protocol";
 import { chatReducer, initialChat } from "./chat";
 
@@ -53,6 +54,10 @@ export function useDeckhand(pairing: PairingInfo) {
       if (frame.type === "welcome") {
         setStatus("connected");
         retry.current.delay = 1000;
+      }
+      if (frame.type === "agent_event" && frame.event.type === "approval_request") {
+        // A nudge so you notice the Mac is waiting on you.
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       }
       dispatch({ type: "frame", frame });
     };
