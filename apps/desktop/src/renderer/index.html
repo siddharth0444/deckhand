@@ -12,71 +12,112 @@
   <body>
     <header class="titlebar">
       <div class="brand">
-        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="5" r="2.2" />
-          <path d="M12 7.2V21M7 11h10M4.5 15.5c1.2 3.2 4 5.5 7.5 5.5s6.3-2.3 7.5-5.5" />
-        </svg>
-        <span>Deckhand</span>
+        <span id="brand-mark" class="brand-mark"></span>
+        <span class="brand-name">Deckhand</span>
       </div>
-      <span id="mode" class="pill"></span>
+      <div class="titlebar-pills">
+        <span id="conn-pill" class="pill"></span>
+        <span id="mode-pill" class="pill"></span>
+      </div>
     </header>
 
-    <main>
-      <aside>
+    <div class="layout">
+      <aside class="sidebar">
         <section class="card">
-          <h2>Pair your iPhone</h2>
+          <div class="card-head">
+            <span id="phone-icon" class="card-icon"></span>
+            <div class="card-title">
+              <h3>iPhone</h3>
+              <p id="conn-sub" class="sub"></p>
+            </div>
+          </div>
           <div id="pairing"></div>
-          <div id="phones" class="status"></div>
-          <button id="new-code" class="link">New pairing code</button>
-        </section>
-
-        <section class="card">
-          <h2>Workspace</h2>
-          <p id="workspace" class="path"></p>
-          <p class="hint">Deckhand can only see and change files inside this folder.</p>
-          <div class="row">
-            <button id="choose-workspace">Change…</button>
-            <button id="reveal-workspace">Show in Finder</button>
+          <div class="card-actions">
+            <button id="toggle-qr" class="btn btn-ghost"></button>
+            <button id="new-code" class="btn btn-ghost">Reset code</button>
           </div>
         </section>
 
         <section class="card">
-          <h2>Claude API key</h2>
+          <div class="card-head">
+            <span id="folder-icon" class="card-icon"></span>
+            <div class="card-title">
+              <h3>Workspace</h3>
+              <p id="workspace-name" class="sub"></p>
+            </div>
+          </div>
+          <p id="workspace-path" class="path"></p>
+          <div class="card-actions">
+            <button id="choose-workspace" class="btn">Change…</button>
+            <button id="reveal-workspace" class="btn">Show in Finder</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span id="claude-icon" class="card-icon"></span>
+            <div class="card-title">
+              <h3>Claude</h3>
+              <p id="claude-sub" class="sub"></p>
+            </div>
+          </div>
           <div id="key-saved" hidden>
-            <p>Key saved <span id="key-hint" class="mono"></span>, stored in your Keychain.</p>
-            <button id="remove-key">Remove key</button>
+            <p class="body-text">API key <span id="key-hint" class="mono"></span> is stored in your macOS Keychain.</p>
+            <div class="card-actions">
+              <button id="remove-key" class="btn">Remove key</button>
+            </div>
           </div>
           <form id="key-form" hidden>
-            <p class="hint">Without a key, Deckhand runs in demo mode and only understands a few phrases.</p>
-            <div class="row">
+            <p class="body-text">Add an Anthropic API key to swap the demo brain for Claude.</p>
+            <div class="field-row">
               <input id="key-input" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
-              <button type="submit" class="primary">Save</button>
+              <button type="submit" class="btn btn-primary">Save</button>
             </div>
             <p id="key-error" class="error" hidden></p>
           </form>
         </section>
+
+        <p class="sidebar-foot">Deckhand only reads and changes files inside your workspace. Risky actions always wait for your approval.</p>
       </aside>
 
-      <section class="activity">
-        <div class="activity-header">
-          <h2>Activity</h2>
-          <button id="reset">New conversation</button>
-        </div>
-        <ol id="feed" aria-live="polite"></ol>
-        <div id="empty" class="empty">
-          <p>Nothing here yet. Send a message from your iPhone, or try one from the Mac:</p>
-          <div class="chips">
-            <button class="chip">list my files</button>
-            <button class="chip">read notes.txt</button>
-            <button class="chip">move all pdf files into Invoices</button>
+      <main class="conversation">
+        <div class="conv-head">
+          <div>
+            <h1>Conversation</h1>
+            <p id="conv-sub" class="sub"></p>
           </div>
+          <button id="reset" class="btn"><span id="plus-icon"></span>New conversation</button>
         </div>
-        <form id="composer">
-          <input id="message" placeholder="Ask Deckhand to do something…" autocomplete="off" />
-          <button type="submit" class="primary">Send</button>
+
+        <div id="scroller" class="scroller">
+          <div id="empty" class="empty">
+            <span id="empty-mark" class="empty-mark"></span>
+            <h2>Ready when you are</h2>
+            <p>Send a request from your iPhone, or try one right here.</p>
+            <div class="suggestions">
+              <button class="suggestion" data-text="list my files" data-icon="folder">
+                <strong>List my files</strong><span>See what's in your workspace</span>
+              </button>
+              <button class="suggestion" data-text="move all pdf files into Invoices" data-icon="move">
+                <strong>Tidy up PDFs</strong><span>Move every PDF into an Invoices folder</span>
+              </button>
+              <button class="suggestion" data-text="read notes.txt" data-icon="file">
+                <strong>Read a note</strong><span>Open notes.txt and show it</span>
+              </button>
+            </div>
+          </div>
+          <div id="thread" class="thread"></div>
+        </div>
+
+        <form id="composer" class="composer">
+          <div class="composer-box">
+            <textarea id="message" rows="1" placeholder="Ask Deckhand to do something on this Mac…"></textarea>
+            <button id="send" type="submit" class="send" aria-label="Send"></button>
+          </div>
+          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
         </form>
-      </section>
-    </main>
+      </main>
+    </div>
     <script src="renderer.js"></script>
   </body>
 </html>

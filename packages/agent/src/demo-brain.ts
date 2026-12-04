@@ -133,17 +133,39 @@ export class DemoBrain implements Brain {
       if (r.isError) {
         lines.push(/denied/i.test(r.text) ? "Okay, I left that alone." : `That didn't work: ${r.text}`);
       } else if (call?.name === "list_files") {
-        lines.push(`Here's what's in ${call.input.path === "." ? "the workspace" : call.input.path}:\n${r.text}`);
+        lines.push(`Here's what's in ${call.input.path === "." ? "your workspace" : `**${call.input.path}**`}:\n${listingToMarkdown(r.text)}`);
       } else if (call?.name === "read_file") {
-        lines.push(`${call.input.path}:\n\n${r.text.length > 1500 ? r.text.slice(0, 1500) + "…" : r.text}`);
+        const body = r.text.length > 1500 ? r.text.slice(0, 1500) + "…" : r.text;
+        lines.push(`Here's **${call.input.path}**:\n\`\`\`\n${body.trimEnd()}\n\`\`\``);
       } else if (call?.name === "run_command") {
-        lines.push(`Output:\n${r.text}`);
+        lines.push(`Here's the output:\n\`\`\`\n${r.text.trimEnd()}\n\`\`\``);
       } else {
-        lines.push(`Done: ${r.text}`);
+        lines.push(`✓ ${r.text}`);
       }
     });
     return say(lines.join("\n\n") || "Done.");
   }
+}
+
+/** Turns list_files output into a Markdown bullet list. */
+function listingToMarkdown(listing: string): string {
+  if (listing.startsWith("(empty")) return "The folder is empty.";
+  return listing
+    .split("\n")
+    .map((line) => {
+      const file = line.match(/^\[file\]\s+(.+?)(?: \((\d+) bytes\))?$/);
+      if (file) return `- \`${file[1]}\`${file[2] ? ` · ${formatBytes(Number(file[2]))}` : ""}`;
+      const folder = line.match(/^\[folder\]\s+(.+)$/);
+      if (folder) return `- **${folder[1]}**`;
+      return `- ${line}`;
+    })
+    .join("\n");
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 // --- reading the conversation ------------------------------------------------

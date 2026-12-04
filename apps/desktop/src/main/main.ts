@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, safeStorage, shell } from "electron";
 import Anthropic from "@anthropic-ai/sdk";
 import QRCode from "qrcode";
 import { CLAUDE_MODEL, createBrain, Workspace } from "@deckhand/agent";
@@ -12,6 +12,10 @@ import { ensureDefaultWorkspace, lanAddress, loadSettings, macName, saveSettings
 
 // For testing: keep a separate data folder, e.g. DECKHAND_USER_DATA=/tmp/dh
 if (process.env.DECKHAND_USER_DATA) app.setPath("userData", process.env.DECKHAND_USER_DATA);
+// For testing: DECKHAND_THEME=light or dark forces a theme.
+if (process.env.DECKHAND_THEME === "light" || process.env.DECKHAND_THEME === "dark") {
+  nativeTheme.themeSource = process.env.DECKHAND_THEME;
+}
 app.setName("Deckhand");
 
 if (!app.requestSingleInstanceLock()) app.quit();
