@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
+    />
+    <title>Deckhand</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="5" r="2.2" />
+          <path d="M12 7.2V21M7 11h10M4.5 15.5c1.2 3.2 4 5.5 7.5 5.5s6.3-2.3 7.5-5.5" />
+        </svg>
+        <span>Deckhand</span>
+      </div>
+      <span id="mode" class="pill"></span>
+    </header>
+
+    <main>
+      <aside>
+        <section class="card">
+          <h2>Pair your iPhone</h2>
+          <div id="pairing"></div>
+          <div id="phones" class="status"></div>
+          <button id="new-code" class="link">New pairing code</button>
+        </section>
+
+        <section class="card">
+          <h2>Workspace</h2>
+          <p id="workspace" class="path"></p>
+          <p class="hint">Deckhand can only see and change files inside this folder.</p>
+          <div class="row">
+            <button id="choose-workspace">Change…</button>
+            <button id="reveal-workspace">Show in Finder</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Claude API key</h2>
+          <div id="key-saved" hidden>
+            <p>Key saved <span id="key-hint" class="mono"></span>, stored in your Keychain.</p>
+            <button id="remove-key">Remove key</button>
+          </div>
+          <form id="key-form" hidden>
+            <p class="hint">Without a key, Deckhand runs in demo mode and only understands a few phrases.</p>
+            <div class="row">
+              <input id="key-input" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
+              <button type="submit" class="primary">Save</button>
+            </div>
+            <p id="key-error" class="error" hidden></p>
+          </form>
+        </section>
+      </aside>
+
+      <section class="activity">
+        <div class="activity-header">
+          <h2>Activity</h2>
+          <button id="reset">New conversation</button>
+        </div>
+        <ol id="feed" aria-live="polite"></ol>
+        <div id="empty" class="empty">
+          <p>Nothing here yet. Send a message from your iPhone, or try one from the Mac:</p>
+          <div class="chips">
+            <button class="chip">list my files</button>
+            <button class="chip">read notes.txt</button>
+            <button class="chip">move all pdf files into Invoices</button>
+          </div>
+        </div>
+        <form id="composer">
+          <input id="message" placeholder="Ask Deckhand to do something…" autocomplete="off" />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </section>
+    </main>
+    <script src="renderer.js"></script>
+  </body>
+</html>

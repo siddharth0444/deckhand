@@ -17,7 +17,7 @@ iPhone app (chat)  ──WebSocket──▶  Mac app (agent)  ──▶  Claude 
 |---|---|---|
 | `packages/protocol` | shared | Typed messages the phone and the Mac send each other |
 | `packages/agent` | Mac | The agent loop: it sends the chat to Claude, runs the tools Claude asks for, and streams progress back |
-| `apps/desktop` | Mac | Electron app: settings, the workspace folder, pairing QR code, and the WebSocket server *(in progress)* |
+| `apps/desktop` | Mac | Electron app: the pairing QR code, the WebSocket server, the workspace folder, the API key (kept in Keychain), and a live activity feed with approvals |
 | `apps/mobile` | iPhone | Expo (React Native) app: chat, approvals, and QR pairing *(in progress)* |
 
 ### Safety model
@@ -27,6 +27,15 @@ iPhone app (chat)  ──WebSocket──▶  Mac app (agent)  ──▶  Claude 
 
 ### Demo mode
 If no Anthropic API key is set, Deckhand uses a built-in rule-based "demo brain". It goes through the same tool-calling loop, so the whole app works offline and costs nothing. Once you add a key, the real model (`claude-opus-5-5`) takes over.
+
+## Run the Mac app
+
+```bash
+npm install
+npm run mac
+```
+
+The first launch creates `~/Deckhand` with a few sample files and shows a QR code to pair your phone. You can also type requests in the Mac window and approve them there. The first time a phone connects, macOS may ask whether Deckhand can accept incoming connections. Click **Allow**.
 
 ## Try the agent from the terminal
 
@@ -41,7 +50,7 @@ npm test
 
 ## Roadmap
 - [x] Agent core: tool loop, workspace sandbox, approvals, demo brain
-- [ ] Mac app: settings, pairing QR code, WebSocket server
+- [x] Mac app: settings, pairing QR code, WebSocket server
 - [ ] iPhone app: chat, approval cards, QR pairing
 - [ ] Reach the Mac from outside your home Wi-Fi (relay or tunnel)
 - [ ] Saved chat history, more tools, scheduled tasks

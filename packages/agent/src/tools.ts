@@ -36,6 +36,11 @@ function str(input: Input, key: string): string {
   return value;
 }
 
+/** A path for display: "." becomes "workspace". */
+function shown(p: string): string {
+  return p.trim() === "" || p.trim() === "." ? "workspace" : p;
+}
+
 function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n… [cut off, ${text.length - max} more characters]`;
 }
@@ -73,7 +78,7 @@ export const TOOLS: ToolSpec[] = [
       { path: pathProp("Folder to list") },
     ),
     needsApproval: false,
-    summarize: (i) => `List ${str(i, "path")}`,
+    summarize: (i) => `List ${shown(str(i, "path"))}`,
     detail: (i) => str(i, "path"),
     async run(i, ws) {
       const dir = await ws.resolve(str(i, "path"));
@@ -100,7 +105,7 @@ export const TOOLS: ToolSpec[] = [
       path: pathProp("File to read"),
     }),
     needsApproval: false,
-    summarize: (i) => `Read ${str(i, "path")}`,
+    summarize: (i) => `Read ${shown(str(i, "path"))}`,
     detail: (i) => str(i, "path"),
     async run(i, ws) {
       const file = await ws.resolve(str(i, "path"));

@@ -7,6 +7,7 @@
     "apps/*"
   ],
   "scripts": {
+    "mac": "npm run start -w @deckhand/desktop",
     "typecheck": "tsc -b",
     "test": "node --test \"packages/*/test/*.test.ts\" \"apps/desktop/test/*.test.ts\"",
     "try": "node packages/agent/src/cli.ts"

@@ -10,6 +10,7 @@
     "start": "node build.mjs && electron ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@deckhand/agent": "^0.1.0",
     "@deckhand/protocol": "^0.1.0",
     "qrcode": "^1.5.4",
