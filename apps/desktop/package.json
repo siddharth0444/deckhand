@@ -1,0 +1,24 @@
+{
+  "name": "@deckhand/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deckhand for Mac",
+  "main": "out/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron ."
+  },
+  "dependencies": {
+    "@deckhand/agent": "^0.1.0",
+    "@deckhand/protocol": "^0.1.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2"
+  }
+}

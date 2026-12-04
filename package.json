@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "typecheck": "tsc -b",
-    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "test": "node --test \"packages/*/test/*.test.ts\" \"apps/desktop/test/*.test.ts\"",
     "try": "node packages/agent/src/cli.ts"
   },
   "engines": {

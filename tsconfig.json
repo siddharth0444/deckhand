@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/protocol" },
-    { "path": "packages/agent" }
+    { "path": "packages/agent" },
+    { "path": "apps/desktop" }
   ]
 }

@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
-import type { AgentEvent, AgentMode } from "@deckhand/protocol";
+import type { AgentEvent, AgentMode, ToolName } from "@deckhand/protocol";
 import type { Brain } from "./brain.ts";
 import { findTool, TOOL_DEFINITIONS, ToolInputError } from "./tools.ts";
 import { WorkspaceError, type Workspace } from "./workspace.ts";
 
 export interface ApprovalRequest {
+  turnId: string;
   callId: string;
-  tool: string;
+  tool: ToolName;
   summary: string;
   detail: string;
 }
@@ -161,7 +162,7 @@ export class Agent {
 
     if (tool.needsApproval) {
       this.emit({ type: "approval_request", turnId, callId: call.id, tool: tool.name, summary, detail });
-      const approved = await this.requestApproval({ callId: call.id, tool: tool.name, summary, detail });
+      const approved = await this.requestApproval({ turnId, callId: call.id, tool: tool.name, summary, detail });
       signal.throwIfAborted();
       if (!approved) return result(DENIED, true);
     }
