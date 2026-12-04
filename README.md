@@ -18,7 +18,7 @@ iPhone app (chat)  ──WebSocket──▶  Mac app (agent)  ──▶  Claude 
 | `packages/protocol` | shared | Typed messages the phone and the Mac send each other |
 | `packages/agent` | Mac | The agent loop: it sends the chat to Claude, runs the tools Claude asks for, and streams progress back |
 | `apps/desktop` | Mac | Electron app: the pairing QR code, the WebSocket server, the workspace folder, the API key (kept in Keychain), and a live activity feed with approvals |
-| `apps/mobile` | iPhone | Expo (React Native) app: chat, approvals, and QR pairing *(in progress)* |
+| `apps/mobile` | iPhone | Expo (React Native) app: QR pairing, chat, live tool progress, and Approve / Deny cards |
 
 ### Safety model
 - **One workspace folder.** Every file path is resolved and checked so it can't leave the folder you picked, including through symlinks.
@@ -37,6 +37,15 @@ npm run mac
 
 The first launch creates `~/Deckhand` with a few sample files and shows a QR code to pair your phone. You can also type requests in the Mac window and approve them there. The first time a phone connects, macOS may ask whether Deckhand can accept incoming connections. Click **Allow**.
 
+## Run the iPhone app
+
+1. Install **Expo Go** from the App Store.
+2. With the Mac app running, open a second Terminal and run `npm run phone`.
+3. Scan the QR code **in the Terminal** with the iPhone Camera app. Deckhand opens in Expo Go.
+4. In Deckhand, tap **Scan pairing code** and scan the QR code **in the Mac app's window**.
+
+The iPhone and the Mac have to be on the same Wi-Fi (or the Mac on the iPhone's hotspot).
+
 ## Try the agent from the terminal
 
 Requires Node 23.6 or newer, which runs TypeScript directly.
@@ -51,6 +60,6 @@ npm test
 ## Roadmap
 - [x] Agent core: tool loop, workspace sandbox, approvals, demo brain
 - [x] Mac app: settings, pairing QR code, WebSocket server
-- [ ] iPhone app: chat, approval cards, QR pairing
+- [x] iPhone app: chat, approval cards, QR pairing
 - [ ] Reach the Mac from outside your home Wi-Fi (relay or tunnel)
 - [ ] Saved chat history, more tools, scheduled tasks

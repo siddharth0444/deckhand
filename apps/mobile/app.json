@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Deckhand",
+    "slug": "deckhand",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.siddharth0444.deckhand",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Deckhand connects to the Deckhand app on your Mac over your local network."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Deckhand uses the camera to scan the pairing code shown on your Mac.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "scheme": "deckhand"
+  }
+}
