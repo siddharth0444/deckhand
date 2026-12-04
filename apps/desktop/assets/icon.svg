@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#1b7bb3"/>
+      <stop offset="1" stop-color="#0b4f7a"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS icon grid: an 824px tile centred on a 1024px canvas. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <g transform="translate(100 100) scale(14.714)" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <circle cx="28" cy="16.5" r="3.4"/>
+    <path d="M28 20v20M20.5 26.5h15M14.5 33.5c1.9 5.4 6.9 9.5 13.5 9.5s11.6-4.1 13.5-9.5"/>
+  </g>
+</svg>

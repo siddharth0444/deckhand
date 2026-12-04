@@ -37,6 +37,14 @@ npm run mac
 
 The first launch creates `~/Deckhand` with a few sample files and shows a QR code to pair your phone. You can also type requests in the Mac window and approve them there. The first time a phone connects, macOS may ask whether Deckhand can accept incoming connections. Click **Allow**.
 
+### Install it as a real Mac app
+
+```bash
+npm run app
+```
+
+This builds `Deckhand.app` (with its own icon) and installs it in `~/Applications`, so you can open it from Launchpad, Spotlight or the Dock like any other app, with no Terminal needed. It keeps its settings and pairing in the same place as `npm run mac`. The build has an ad-hoc signature, which is fine for your own Mac. Sharing it with other people would need an Apple Developer ID and notarization.
+
 ## Run the iPhone app
 
 1. Install **Expo Go** from the App Store.
@@ -61,5 +69,6 @@ npm test
 - [x] Agent core: tool loop, workspace sandbox, approvals, demo brain
 - [x] Mac app: settings, pairing QR code, WebSocket server
 - [x] iPhone app: chat, approval cards, QR pairing
+- [x] Polished UI on both apps, and a double-clickable Deckhand.app
 - [ ] Reach the Mac from outside your home Wi-Fi (relay or tunnel)
 - [ ] Saved chat history, more tools, scheduled tasks

@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "mac": "npm run start -w @deckhand/desktop",
+    "app": "npm run package -w @deckhand/desktop --",
     "phone": "npm run start -w @deckhand/mobile",
     "typecheck": "tsc -b",
     "test": "node --test \"packages/*/test/*.test.ts\" \"apps/desktop/test/*.test.ts\" \"apps/mobile/test/*.test.ts\"",
