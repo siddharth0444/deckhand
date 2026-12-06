@@ -1,5 +1,7 @@
 # Deckhand
 
+[![CI](https://github.com/siddharth0444/deckhand/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharth0444/deckhand/actions/workflows/ci.yml)
+
 **Chat from your iPhone, and your Mac does the work.**
 
 Deckhand is a small personal AI agent. You type a request on your phone, like *"move the PDFs in my workspace into a folder called Invoices"*. Claude plans the steps and your Mac carries them out. Anything risky waits until you tap **Approve** on the phone.
