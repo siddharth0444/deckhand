@@ -1,4 +1,4 @@
-import { realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 
 export class WorkspaceError extends Error {}
@@ -42,6 +42,11 @@ export class Workspace {
         break;
       } catch (err) {
         if (err instanceof WorkspaceError) throw err;
+        // A link to something that doesn't exist yet. Writing to it would create
+        // the file wherever it points, which could be outside.
+        if ((await lstat(existing).catch(() => null))?.isSymbolicLink()) {
+          throw new WorkspaceError(`"${p}" is a broken link, so it isn't safe to use`);
+        }
         const parent = path.dirname(existing);
         if (parent === existing) break;
         existing = parent;
