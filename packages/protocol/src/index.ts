@@ -52,8 +52,10 @@ export type AgentEvent =
       callId: string;
       tool: ToolName;
       summary: string;
-      /** Full detail to show on the approval card, e.g. the command or the file contents. */
+      /** Everything being approved, never cut short: the whole command, file or link. */
       detail: string;
+      /** Something to notice before approving, e.g. that a file will be replaced. */
+      warning?: string;
     }
   /** The agent finished the turn. */
   | { type: "turn_finished"; turnId: string; stopReason: string }

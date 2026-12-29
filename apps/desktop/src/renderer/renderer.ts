@@ -270,15 +270,28 @@ function showApproval(event: Extract<AgentEvent, { type: "approval_request" }>):
   const deny = el("button", "btn", icon("x"), "Deny");
   approve.addEventListener("click", () => void api.answerApproval(event.callId, true));
   deny.addEventListener("click", () => void api.answerApproval(event.callId, false));
+  const detail = event.detail !== event.summary ? el("pre", undefined, event.detail) : null;
+  const more = el("div", "approval-more");
   step.append(
     el(
       "div",
       "approval",
       el("div", "approval-head", icon("shield"), "Needs your approval"),
-      event.detail !== event.summary ? el("pre", undefined, event.detail) : null,
+      event.warning ? el("div", "approval-warning", icon("alert"), el("span", undefined, event.warning)) : null,
+      detail,
+      more,
       el("div", "approval-actions", approve, deny),
     ),
   );
+  if (detail) {
+    // While part of it is out of sight, say so. Scroll bars are often hidden.
+    const lines = event.detail.trimEnd().split("\n").length;
+    more.textContent = lines > 1 ? `↓ Scroll to see all ${lines} lines` : "↓ Scroll to see the rest";
+    const update = () => (more.hidden = detail.scrollHeight - detail.clientHeight - detail.scrollTop <= 4);
+    detail.addEventListener("scroll", update);
+    new ResizeObserver(update).observe(detail);
+    update();
+  }
   scrollToEnd();
 }
 

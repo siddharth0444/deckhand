@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
@@ -188,11 +188,13 @@ function StepRow({ step, first, onAnswer }: { step: ToolStep; first: boolean; on
             <Ionicons name="shield-checkmark-outline" size={16} color={theme.warning} />
             <Text style={[styles.approvalTitle, { color: theme.warning }]}>Needs your approval</Text>
           </View>
-          {approval.detail !== step.summary && (
-            <Text style={[styles.codeText, styles.approvalDetail, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]} numberOfLines={8}>
-              {approval.detail}
-            </Text>
+          {approval.warning && (
+            <View style={[styles.approvalWarning, { backgroundColor: theme.dangerSoft }]}>
+              <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
+              <Text style={[styles.approvalWarningText, { color: theme.danger }]}>{approval.warning}</Text>
+            </View>
           )}
+          {approval.detail !== step.summary && <ApprovalDetail text={approval.detail} />}
           <View style={styles.approvalButtons}>
             <Pressable
               accessibilityRole="button"
@@ -236,6 +238,43 @@ function StepRow({ step, first, onAnswer }: { step: ToolStep; first: boolean; on
   );
 }
 
+/**
+ * Everything being approved, in a box that scrolls. While part of it is still
+ * out of sight the card says so, so nothing gets approved unseen by accident.
+ */
+function ApprovalDetail({ text }: { text: string }) {
+  const theme = useTheme();
+  const [boxHeight, setBoxHeight] = useState(0);
+  const [textHeight, setTextHeight] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const lines = text.trimEnd().split("\n").length;
+  const moreBelow = textHeight - boxHeight - offset > 4;
+
+  return (
+    <View style={{ gap: 6 }}>
+      <ScrollView
+        nestedScrollEnabled
+        style={[styles.approvalDetail, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        contentContainerStyle={{ padding: 8 }}
+        onLayout={(e) => setBoxHeight(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_width, height) => setTextHeight(height)}
+        onScroll={(e) => setOffset(e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={32}
+      >
+        <Text style={[styles.codeText, { color: theme.text }]}>{text}</Text>
+      </ScrollView>
+      {moreBelow && (
+        <View style={styles.moreBelow}>
+          <Ionicons name="arrow-down" size={13} color={theme.warning} />
+          <Text style={[styles.moreBelowText, { color: theme.warning }]}>
+            {lines > 1 ? `Scroll to see all ${lines} lines` : "Scroll to see the rest"}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function resolutionText(approved: boolean, by?: string): string {
   if (by === "timeout") return "No answer in time, so it was denied";
   if (by === "reset") return "Cancelled";
@@ -259,7 +298,11 @@ const styles = StyleSheet.create({
   approval: { marginHorizontal: 12, marginBottom: 12, borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
   approvalHead: { flexDirection: "row", alignItems: "center", gap: 6 },
   approvalTitle: { fontWeight: "700", fontSize: 14 },
-  approvalDetail: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, padding: 8, overflow: "hidden" },
+  approvalDetail: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, maxHeight: 200, flexGrow: 0 },
+  approvalWarning: { flexDirection: "row", gap: 6, borderRadius: 8, padding: 8 },
+  approvalWarningText: { flex: 1, fontSize: 13.5, lineHeight: 18, fontWeight: "600" },
+  moreBelow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  moreBelowText: { fontSize: 12.5, fontWeight: "600" },
   approvalButtons: { flexDirection: "row", gap: 10, marginTop: 2 },
   approve: { flex: 1, flexDirection: "row", gap: 6, borderRadius: 11, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
   deny: { flex: 1, flexDirection: "row", gap: 6, borderRadius: 11, paddingVertical: 12, alignItems: "center", justifyContent: "center", borderWidth: 1 },

@@ -31,9 +31,15 @@ iPhone app (chat)  ──WebSocket──▶  Mac app (agent)  ──▶  Claude 
 | `apps/mobile` | iPhone | Expo (React Native) app: QR pairing, chat, live tool progress, and Approve / Deny cards |
 
 ### Safety model
-- **One workspace folder.** Every file path is resolved and checked so it can't leave the folder you picked, including through symlinks.
-- **Human in the loop.** Writing, moving and shell commands pause until you approve them, on the phone or the Mac. No answer in 5 minutes counts as no.
-- **Limited commands.** Shell commands run inside the workspace with a timeout, and long output is cut short.
+Files can contain instructions aimed at the AI ("prompt injection"), so Deckhand doesn't count on Claude to spot them. It assumes the model can be tricked and limits what happens next.
+
+- **You approve anything risky.** Writing and moving files, shell commands, and opening links or apps wait for your answer on the phone or the Mac. No answer in 5 minutes counts as no.
+- **You see all of it.** The approval card shows the whole command, file or link and says when there's more to scroll to. It warns you when a file will be replaced or a link carries a lot of data, names the real site behind a link, and makes hidden characters visible.
+- **One workspace folder.** Every file path is checked so it can't leave the folder you picked, including through symlinks.
+- **Commands run in a macOS sandbox.** Even an approved command can't read or change your files outside the workspace, use the internet, or control other apps. It can still change anything inside the workspace, and read system folders.
+- **Commands don't get your API key**, and they're stopped after 30 seconds along with the processes they started.
+
+[`safety.test.ts`](packages/agent/test/safety.test.ts) attacks the agent with a malicious file and a brain that obeys everything it reads, then checks that nothing gets out, even when the user approves every command.
 
 ### Demo mode
 If no Anthropic API key is set, Deckhand uses a built-in rule-based "demo brain". It goes through the same tool-calling loop, so the whole app works offline and costs nothing. Once you add a key, the real model (`claude-opus-5-5`) takes over.

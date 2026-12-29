@@ -437,9 +437,25 @@ input:focus, .btn:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(-
   font-family: var(--mono);
   font-size: 11.5px;
   white-space: pre-wrap;
+  /* A long link or command must wrap, or its end would be out of sight. */
+  overflow-wrap: anywhere;
   max-height: 200px;
   overflow: auto;
 }
+.approval-warning {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.approval-warning .icon { width: 15px; height: 15px; flex: none; }
+.approval-more { margin-top: 6px; color: var(--warning); font-size: 12px; font-weight: 600; }
+.approval-more[hidden] { display: none; }
 .approval-actions { display: flex; gap: 8px; margin-top: 10px; }
 .resolution { display: inline-flex; align-items: center; gap: 6px; margin: 0 12px 10px 48px; font-size: 12px; font-weight: 600; }
 .resolution .icon { width: 13px; height: 13px; }

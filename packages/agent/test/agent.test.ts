@@ -47,6 +47,14 @@ test("workspace rejects symlinks that point outside", async () => {
   await assert.rejects(ws.resolve("sneaky/file.txt"), /outside the workspace/);
 });
 
+test("workspace rejects links to files that don't exist yet", async () => {
+  const ws = await tempWorkspace();
+  const outside = await mkdtemp(path.join(os.tmpdir(), "deckhand-outside-"));
+  // Writing to this link would create the file outside the workspace.
+  await symlink(path.join(outside, "new.txt"), path.join(ws.root, "innocent.txt"));
+  await assert.rejects(ws.resolve("innocent.txt"), /broken link/);
+});
+
 // --- demo brain, end to end ----------------------------------------------------
 
 test("demo: lists files", async () => {
