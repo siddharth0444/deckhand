@@ -1,7 +1,10 @@
 import type { AgentMode, ServerFrame, ToolName } from "@deckhand/protocol";
 
 export interface Approval {
+  /** Everything being approved. The card must never cut it short silently. */
   detail: string;
+  /** Something to notice first, e.g. that a file will be replaced. */
+  warning?: string;
   state: "pending" | "approved" | "denied";
   /** Who answered: "this iPhone", "Mac", another phone, "timeout" or "reset". */
   by?: string;
@@ -108,7 +111,7 @@ function applyFrame(state: ChatState, frame: ServerFrame): ChatState {
             items: updateTool(state.items, event.callId, (s) => ({ ...s, status: event.ok ? "ok" : "failed", output: event.output })),
           };
         case "approval_request": {
-          const approval: Approval = { detail: event.detail, state: "pending" };
+          const approval: Approval = { detail: event.detail, state: "pending", ...(event.warning && { warning: event.warning }) };
           const existing = state.items.find((i) => i.kind === "tool" && i.id === event.callId);
           if (existing) {
             // Already showing (a reconnect can send the same request again).

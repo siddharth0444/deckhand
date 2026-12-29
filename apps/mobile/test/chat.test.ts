@@ -45,6 +45,12 @@ test("a phone that joins mid-turn still gets the approval step, once", () => {
   assert.ok(state.items[0]!.kind === "tool" && state.items[0]!.approval?.state === "pending");
 });
 
+test("approval warnings reach the card", () => {
+  const warning = "This replaces the a.txt you already have (2 bytes).";
+  const state = run(event({ type: "approval_request", turnId: "t", callId: "c1", tool: "write_file", summary: "Write a.txt", detail: "hi", warning }));
+  assert.ok(state.items[0]!.kind === "tool" && state.items[0]!.approval?.warning === warning);
+});
+
 test("messages from the Mac and failures show up", () => {
   const state = run(
     { type: "frame", frame: { type: "user_message", text: "list my files", from: "Mac" } },
