@@ -10,7 +10,9 @@ export interface ApprovalRequest {
   callId: string;
   tool: ToolName;
   summary: string;
+  /** Everything being approved, never cut short. */
   detail: string;
+  warning?: string;
 }
 
 export interface AgentOptions {
@@ -152,7 +154,7 @@ export class Agent {
     let summary: string;
     let detail: string;
     try {
-      summary = tool.summarize(args);
+      summary = revealHidden(tool.summarize(args));
       detail = tool.detail(args);
     } catch (err) {
       return result(describeError(err), true);
@@ -161,18 +163,49 @@ export class Agent {
     this.emit({ type: "tool_call", turnId, callId: call.id, tool: tool.name, summary, needsApproval: tool.needsApproval });
 
     if (tool.needsApproval) {
-      this.emit({ type: "approval_request", turnId, callId: call.id, tool: tool.name, summary, detail });
-      const approved = await this.requestApproval({ turnId, callId: call.id, tool: tool.name, summary, detail });
+      let warning: string | undefined;
+      try {
+        warning = await tool.check?.(args, this.workspace);
+      } catch (err) {
+        return result(describeError(err), true);
+      }
+      const request: ApprovalRequest = {
+        turnId,
+        callId: call.id,
+        tool: tool.name,
+        summary,
+        detail: revealHidden(detail),
+        ...(warning && { warning: revealHidden(warning) }),
+      };
+      this.emit({ type: "approval_request", ...request });
+      const approved = await this.requestApproval(request);
       signal.throwIfAborted();
       if (!approved) return result(DENIED, true);
     }
 
+    let output: string;
+    let failed = false;
     try {
-      return result(await tool.run(args, this.workspace));
+      output = await tool.run(args, this.workspace, signal);
     } catch (err) {
-      return result(describeError(err), true);
+      output = describeError(err);
+      failed = true;
     }
+    // The conversation was reset while the tool ran, so nobody wants the result.
+    signal.throwIfAborted();
+    return result(output, failed);
   }
+}
+
+/**
+ * Makes invisible characters visible, so what the user approves is what they
+ * see. Control and text-direction characters can hide or reorder text.
+ */
+export function revealHidden(text: string): string {
+  return text.replace(
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2060\u2066-\u2069\ufeff]|\r(?!\n)/g,
+    (c) => `⟨U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`,
+  );
 }
 
 function short(text: string): string {

@@ -8,7 +8,8 @@ on:
 jobs:
   check:
     name: Typecheck and test
-    runs-on: ubuntu-latest
+    # The sandbox tests need macOS.
+    runs-on: macos-latest
     env:
       # The tests don't launch Electron, so skip its ~100 MB download.
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"

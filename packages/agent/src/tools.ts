@@ -1,16 +1,18 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ToolName } from "@deckhand/protocol";
+import { COMMAND_TIMEOUT_MS, runCommand } from "./command.ts";
 import type { Workspace } from "./workspace.ts";
 
 /** Longest text a tool sends back to the model. */
 const MAX_TOOL_OUTPUT = 20_000;
 /** Longest shell output kept. */
 const MAX_COMMAND_OUTPUT = 8_000;
-const COMMAND_TIMEOUT_MS = 30_000;
 const MAX_LIST_ENTRIES = 200;
+/** A link longer than this, after the site name, gets a warning. */
+const LONG_LINK = 200;
 
 type Input = Record<string, unknown>;
 
@@ -21,9 +23,14 @@ export interface ToolSpec {
   needsApproval: boolean;
   /** One line for the phone, such as "Write notes/todo.md". */
   summarize(input: Input): string;
-  /** Full detail for the approval card. */
+  /** Everything the user is approving, in full. Never cut it short. */
   detail(input: Input): string;
-  run(input: Input, ws: Workspace): Promise<string>;
+  /**
+   * Runs before the user is asked. It throws if the call can't work, so nobody
+   * has to approve something that would fail, and it can return a warning.
+   */
+  check?(input: Input, ws: Workspace): Promise<string | undefined>;
+  run(input: Input, ws: Workspace, signal?: AbortSignal): Promise<string>;
 }
 
 export class ToolInputError extends Error {}
@@ -43,6 +50,33 @@ function shown(p: string): string {
 
 function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n… [cut off, ${text.length - max} more characters]`;
+}
+
+/** Checks a move and returns the real paths. */
+async function planMove(i: Input, ws: Workspace): Promise<{ from: string; to: string }> {
+  const from = await ws.resolve(str(i, "from"));
+  const to = await ws.resolve(str(i, "to"));
+  if (from === ws.root) throw new ToolInputError("Can't move the workspace folder itself");
+  await stat(from);
+  if (await stat(to).catch(() => null)) {
+    throw new ToolInputError(`${ws.display(to)} already exists`);
+  }
+  return { from, to };
+}
+
+/** The parsed link, or null when an app is to be opened. Throws if it's neither. */
+function parseTarget(i: Input): URL | null {
+  const kind = str(i, "kind");
+  const target = str(i, "target");
+  if (kind === "app") {
+    // A path could launch something planted in the workspace.
+    if (target.trim() === "" || target.includes("/")) throw new ToolInputError("Give the app's name, not a path");
+    return null;
+  }
+  if (kind !== "url") throw new ToolInputError('"kind" must be "url" or "app"');
+  const url = URL.canParse(target) ? new URL(target) : null;
+  if (!url || !/^https?:$/.test(url.protocol)) throw new ToolInputError("Only http(s) URLs can be opened");
+  return url;
 }
 
 /** Builds a strict JSON-schema tool definition. Every property is required. */
@@ -128,7 +162,13 @@ export const TOOLS: ToolSpec[] = [
     ),
     needsApproval: true,
     summarize: (i) => `Write ${str(i, "path")} (${str(i, "content").length} chars)`,
-    detail: (i) => truncate(str(i, "content"), 4000),
+    detail: (i) => str(i, "content"),
+    async check(i, ws) {
+      const file = await ws.resolve(str(i, "path"));
+      const existing = await stat(file).catch(() => null);
+      if (existing?.isDirectory()) throw new ToolInputError(`${ws.display(file)} is a folder, not a file`);
+      if (existing) return `This replaces the ${ws.display(file)} you already have (${existing.size} bytes).`;
+    },
     async run(i, ws) {
       const file = await ws.resolve(str(i, "path"));
       await mkdir(path.dirname(file), { recursive: true });
@@ -149,13 +189,12 @@ export const TOOLS: ToolSpec[] = [
     needsApproval: true,
     summarize: (i) => `Move ${str(i, "from")} → ${str(i, "to")}`,
     detail: (i) => `${str(i, "from")} → ${str(i, "to")}`,
+    async check(i, ws) {
+      await planMove(i, ws);
+      return undefined;
+    },
     async run(i, ws) {
-      const from = await ws.resolve(str(i, "from"));
-      const to = await ws.resolve(str(i, "to"));
-      if (from === ws.root) throw new ToolInputError("Can't move the workspace folder itself");
-      if (await stat(to).catch(() => null)) {
-        throw new ToolInputError(`${ws.display(to)} already exists`);
-      }
+      const { from, to } = await planMove(i, ws);
       await mkdir(path.dirname(to), { recursive: true });
       await rename(from, to);
       return `Moved ${ws.display(from)} → ${ws.display(to)}`;
@@ -181,63 +220,45 @@ export const TOOLS: ToolSpec[] = [
       "run_command",
       "Run a shell command on the user's Mac (zsh), with the workspace folder as the working directory. " +
         "Use it for tasks the other tools can't do, such as counting lines or converting files. " +
+        "It runs in a sandbox: it can only read and change the user's files inside the workspace, it has no internet access, and it can't open or control apps. " +
+        "Nothing it starts keeps running after it ends. " +
         `It is stopped after ${COMMAND_TIMEOUT_MS / 1000} seconds. The user must approve it first.`,
       { command: { type: "string", description: "The shell command to run." } },
     ),
     needsApproval: true,
     summarize: (i) => `Run: ${truncate(str(i, "command"), 80)}`,
     detail: (i) => str(i, "command"),
-    run(i, ws) {
-      const command = str(i, "command");
-      return new Promise((resolve) => {
-        const child = spawn("/bin/zsh", ["-c", command], {
-          cwd: ws.root,
-          env: { ...process.env, HOME: process.env.HOME ?? ws.root },
-        });
-        let output = "";
-        const collect = (chunk: Buffer) => {
-          if (output.length < MAX_COMMAND_OUTPUT * 2) output += chunk.toString("utf8");
-        };
-        child.stdout.on("data", collect);
-        child.stderr.on("data", collect);
-        const timer = setTimeout(() => child.kill("SIGKILL"), COMMAND_TIMEOUT_MS);
-        child.on("error", (err) => {
-          clearTimeout(timer);
-          resolve(`Could not start the command: ${err.message}`);
-        });
-        child.on("close", (code, signal) => {
-          clearTimeout(timer);
-          const status = signal === "SIGKILL" ? "timed out" : `exit code ${code}`;
-          resolve(`(${status})\n${truncate(output.trim(), MAX_COMMAND_OUTPUT) || "(no output)"}`);
-        });
-      });
+    async run(i, ws, signal) {
+      const { status, output } = await runCommand(str(i, "command"), ws.root, { signal });
+      return `(${status})\n${truncate(output.trim(), MAX_COMMAND_OUTPUT) || "(no output)"}`;
     },
   },
   {
     name: "open_on_mac",
-    definition: define("open_on_mac", "Open a web page in the Mac's default browser, or launch a Mac app by name.", {
-      kind: { type: "string", enum: ["url", "app"], description: "What to open." },
-      target: { type: "string", description: 'An http(s) URL, or an app name such as "Calculator".' },
-    }),
-    needsApproval: false,
-    summarize: (i) => `Open ${str(i, "target")}`,
-    detail: (i) => str(i, "target"),
+    definition: define(
+      "open_on_mac",
+      "Open a web page in the Mac's default browser, or launch a Mac app by name. The user must approve it first.",
+      {
+        kind: { type: "string", enum: ["url", "app"], description: "What to open." },
+        target: { type: "string", description: 'An http(s) URL, or an app name such as "Calculator".' },
+      },
+    ),
+    // Opening a link sends whatever is in the link to that site, so it could
+    // carry the contents of a file away.
+    needsApproval: true,
+    // The site name comes from the parsed link, so "https://bank.com@evil.com" shows as evil.com.
+    summarize: (i) => `Open ${parseTarget(i)?.host ?? str(i, "target")}`,
+    detail: (i) => parseTarget(i)?.href ?? str(i, "target"),
+    async check(i) {
+      const url = parseTarget(i);
+      const extra = url ? url.href.length - url.origin.length : 0;
+      if (url && extra > LONG_LINK) return `This link sends ${extra} characters of data to ${url.host}. Check it before you approve.`;
+    },
     run(i) {
-      const kind = str(i, "kind");
-      const target = str(i, "target");
-      let args: string[];
-      if (kind === "url") {
-        if (!/^https?:\/\//i.test(target)) {
-          return Promise.reject(new ToolInputError("Only http(s) URLs can be opened"));
-        }
-        args = [target];
-      } else if (kind === "app") {
-        args = ["-a", target];
-      } else {
-        return Promise.reject(new ToolInputError('"kind" must be "url" or "app"'));
-      }
+      const url = parseTarget(i);
+      const target = url?.href ?? str(i, "target");
       return new Promise((resolve, reject) => {
-        execFile("/usr/bin/open", args, { timeout: 10_000 }, (err, _out, stderr) => {
+        execFile("/usr/bin/open", url ? [target] : ["-a", target], { timeout: 10_000 }, (err, _out, stderr) => {
           if (err) reject(new ToolInputError(stderr.trim() || err.message));
           else resolve(`Opened ${target}`);
         });

@@ -77,6 +77,7 @@ const agent = new Agent({
   },
   async requestApproval(req) {
     console.log(yellow(`\n  Approval needed: ${req.summary}`));
+    if (req.warning) console.log(red(`  ${req.warning}`));
     if (req.detail !== req.summary) console.log(dim(req.detail.replace(/^/gm, "  │ ")));
     const answer = await ask(yellow("  Approve? [y/N] "));
     if (answer === null) console.log();
